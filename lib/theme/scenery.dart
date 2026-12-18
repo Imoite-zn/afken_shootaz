@@ -341,7 +341,10 @@ class SceneryPainter {
       ..style = PaintingStyle.stroke;
     for (final b in [(-40.0, -140.0), (-20.0, -150.0), (0.0, -146.0), (22.0, -152.0), (42.0, -138.0)]) {
       canvas.drawLine(Offset(x + b.$1 * 0.3 * s, ground - 108 * s), Offset(x + b.$1 * s, ground + b.$2 * s), branch);
-      canvas.drawCircle(Offset(x + b.$1 * s, ground + b.$2 * s), 9 * s, paint);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x + b.$1 * s, ground + (b.$2 - 2) * s), width: 30 * s, height: 9 * s),
+        paint,
+      );
     }
   }
 

@@ -98,11 +98,19 @@ class AfkenGame extends FlameGame with KeyboardEvents {
   int rescued = 0;
   double _time = 0;
   bool _hudDirty = true;
+  bool _ready = false;
+
+  /// While true the world is frozen but still drawn (e.g. behind the briefing).
+  bool hold = false;
   final _crateHealth = <int, int>{};
 
   double _shake = 0;
   final _rnd = Random();
   double _lookAhead = 0;
+
+  /// World units visible vertically: slightly less than the level height so
+  /// the characters read well on phones; the camera follows vertically.
+  static const _viewHeight = kLevelRows * kTile * 0.9;
 
   Enemy? get boss => enemies.where((e) => e.isBoss).firstOrNull;
   bool get bossAlive => boss?.alive ?? false;
@@ -115,7 +123,7 @@ class AfkenGame extends FlameGame with KeyboardEvents {
 
     level = LevelData.build(def);
     camera.viewfinder.anchor = Anchor.center;
-    camera.viewfinder.visibleGameSize = Vector2(0, kLevelRows * kTile);
+    camera.viewfinder.visibleGameSize = Vector2(0, _viewHeight);
     camera.backdrop = Backdrop(def.biome);
 
     world.add(TileMap(Tileset(def.biome)));
@@ -154,8 +162,9 @@ class AfkenGame extends FlameGame with KeyboardEvents {
 
     player = Player(position: _tileFeet(level.playerCol, level.playerRow), sprites: sprites, input: input);
     world.add(player);
-    camera.viewfinder.position = Vector2(player.position.x, kLevelRows * kTile / 2);
+    camera.viewfinder.position = Vector2(player.position.x, kLevelRows * kTile - _viewHeight / 2);
 
+    _ready = true;
     phase.value = GamePhase.playing;
     _publishHud();
   }
@@ -166,21 +175,25 @@ class AfkenGame extends FlameGame with KeyboardEvents {
   @override
   void update(double dt) {
     // Clamp long frames so nothing tunnels through tiles.
-    super.update(min(dt, 1 / 30));
-    if (phase.value == GamePhase.playing) _time += dt;
-    _updateCamera(min(dt, 1 / 30));
+    final running = _ready && !hold && phase.value == GamePhase.playing;
+    final step = running ? min(dt, 1 / 30) : 0.0;
+    super.update(step);
+    if (running) _time += dt;
+    _updateCamera(step);
     if (_hudDirty) _publishHud();
   }
 
   void _updateCamera(double dt) {
-    if (!isLoaded) return;
+    if (!_ready) return;
     final vf = camera.viewfinder;
     final halfW = size.x / vf.zoom / 2;
     final worldW = level.cols * kTile;
     _lookAhead += (player.facing * 60 - _lookAhead) * min(1, dt * 2.5);
     var x = vf.position.x + (player.position.x + _lookAhead - vf.position.x) * min(1, dt * 6);
     x = halfW * 2 >= worldW ? worldW / 2 : x.clamp(halfW, worldW - halfW);
-    var y = kLevelRows * kTile / 2;
+    const halfH = _viewHeight / 2;
+    final targetY = (player.position.y - kTile * 2).clamp(halfH, kLevelRows * kTile - halfH);
+    var y = vf.position.y + (targetY - vf.position.y) * min(1, dt * 4);
     if (_shake > 0) {
       x += (_rnd.nextDouble() - 0.5) * _shake;
       y += (_rnd.nextDouble() - 0.5) * _shake;
@@ -202,7 +215,7 @@ class AfkenGame extends FlameGame with KeyboardEvents {
 
   void _publishHud() {
     _hudDirty = false;
-    if (!isLoaded) return;
+    if (!_ready) return;
     final b = boss;
     final vfx = camera.viewfinder.position.x;
     final bossVisible = b != null && b.alive && (b.position.x - vfx).abs() < size.x / camera.viewfinder.zoom / 2 + 40;
@@ -352,27 +365,23 @@ class AfkenGame extends FlameGame with KeyboardEvents {
     _publishHud();
     input.reset();
     phase.value = GamePhase.won;
-    pauseEngine();
   }
 
   void onPlayerDied() {
     if (phase.value != GamePhase.playing) return;
     input.reset();
     phase.value = GamePhase.lost;
-    pauseEngine();
   }
 
   void pause() {
     if (phase.value != GamePhase.playing) return;
     input.reset();
     phase.value = GamePhase.paused;
-    pauseEngine();
   }
 
   void resume() {
     if (phase.value != GamePhase.paused) return;
     phase.value = GamePhase.playing;
-    resumeEngine();
   }
 
   @override
@@ -384,12 +393,5 @@ class AfkenGame extends FlameGame with KeyboardEvents {
     }
     input.fromKeys(keysPressed);
     return KeyEventResult.handled;
-  }
-
-  @override
-  void onRemove() {
-    hud.dispose();
-    phase.dispose();
-    super.onRemove();
   }
 }

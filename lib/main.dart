@@ -1,72 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'progress.dart';
+import 'screens/main_menu.dart';
+import 'theme/palette.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // A side-scroller plays best in landscape, full screen.
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  final progress = await Progress.load();
+  runApp(AfkenApp(progress: progress));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class AfkenApp extends StatelessWidget {
+  const AfkenApp({super.key, required this.progress});
+
+  final Progress progress;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Afken ShootaZ',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.blue,
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
-      home: const GameLauncherScreen(),
-    );
-  }
-}
-
-class GameLauncherScreen extends StatelessWidget {
-  const GameLauncherScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.blue, Colors.purple],
-          ),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AfricanColors.kenteGold,
+          brightness: Brightness.dark,
         ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                'Afken ShootaZ',
-                style: TextStyle(
-                  fontSize: 48,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 30),
-              ElevatedButton(
-                onPressed: () {
-                  // TODO: Add game launch logic here
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => GameScreen()),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 20),
-                ),
-                child: const Text(
-                  'Start Game',
-                  style: TextStyle(fontSize: 24),
-                ),
-              ),
-            ],
-          ),
-        ),
+        useMaterial3: true,
       ),
+      home: MainMenu(progress: progress),
     );
   }
 }

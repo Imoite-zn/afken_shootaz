@@ -62,8 +62,8 @@ class Backdrop extends Component with HasGameReference<AfkenGame> {
     canvas.scale(zoom);
     final viewW = screen.x / zoom;
     _drawLayer(canvas, _horizon, camX * 0.08, viewW, 0);
-    _drawLayer(canvas, _scenery, camX * 0.25, viewW, 30);
-    _drawLayer(canvas, _near, camX * 0.5, viewW, 60);
+    _drawLayer(canvas, _scenery, camX * 0.25, viewW, 20);
+    _drawLayer(canvas, _near, camX * 0.5, viewW, 0);
     canvas.restore();
 
     // Ambient motes in screen space.
@@ -96,7 +96,7 @@ class Backdrop extends Component with HasGameReference<AfkenGame> {
     var x = -(offset % w);
     while (x < viewW) {
       canvas.drawImage(img, Offset(x, drop), _paint);
-      x += w;
+      x += w - 1;
     }
   }
 }
