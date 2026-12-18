@@ -35,7 +35,7 @@ abstract class Character extends Body {
   double _flash = 0;
 
   @override
-  Future<void> onLoad() async {
+  void onLoad() {
     sprite = SpriteAnimationGroupComponent<ActorAnim>(
       animations: GameSprites.animations(frames),
       current: ActorAnim.idle,

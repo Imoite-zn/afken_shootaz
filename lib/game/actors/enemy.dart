@@ -58,8 +58,8 @@ class Enemy extends Character {
   double get aimProgress => config.aimTime == 0 ? 0 : (_aim / config.aimTime).clamp(0, 1);
 
   @override
-  Future<void> onLoad() async {
-    await super.onLoad();
+  void onLoad() {
+    super.onLoad();
     face(_rnd.nextBool() ? 1 : -1);
     _fireTimer = 0.5 + _rnd.nextDouble();
     add(_EnemyOverlay(this));

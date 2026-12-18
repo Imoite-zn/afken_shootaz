@@ -81,7 +81,7 @@ class Grenade extends Body {
   late final SpriteComponent _view;
 
   @override
-  Future<void> onLoad() async {
+  void onLoad() {
     add(_view = SpriteComponent(sprite: _sprite, size: Vector2(12, 14), anchor: Anchor.center, position: size / 2));
   }
 

@@ -46,4 +46,36 @@ void main() {
       },
     );
   }
+
+  testWithGame<AfkenGame>(
+    'the warlord fights back and can be defeated',
+    () => AfkenGame(def: levels.last),
+    (game) async {
+      game.onGameResize(Vector2(960, 480));
+      await game.ready();
+      final boss = game.boss!;
+      game.player.position.setValues(boss.position.x - 7 * 32, boss.position.y);
+      game.player.ammo = 999;
+      game.input.touch.add(Control.shoot);
+
+      var bossFired = false;
+      for (var frame = 0; frame < 60 * 60 && boss.alive; frame++) {
+        // Keep facing the boss.
+        final dir = boss.position.x > game.player.position.x ? Control.right : Control.left;
+        game.input.touch
+          ..remove(Control.left)
+          ..remove(Control.right);
+        if ((boss.position.x - game.player.position.x).abs() > 6 * 32) game.input.touch.add(dir);
+        game.player.face(dir == Control.right ? 1 : -1);
+        game.update(1 / 60);
+        bossFired |= game.player.health < game.player.maxHealth;
+        game.player.health = game.player.maxHealth; // keep the bot alive for the duel
+      }
+      expect(bossFired, isTrue, reason: 'the boss should hurt the player');
+      // ignore: avoid_print
+      print('boss health left: ${boss.health}/${boss.maxHealth}, kills=${game.kills}');
+      expect(boss.alive, isFalse, reason: 'the boss should be beatable');
+      expect(game.bossAlive, isFalse);
+    },
+  );
 }
